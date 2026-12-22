@@ -1,0 +1,20 @@
+[package]
+name = "vice-net-plugin"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "ViceNet GTA VI client plugin (ViceHook .asi): sends your pose and renders other players"
+
+[lib]
+name = "vice_net_plugin"
+crate-type = ["cdylib"]
+
+[dependencies]
+vicehook = { git = "https://github.com/0x000NULL/vicehook", tag = "v0.29.1" }
+vice-net-client = { path = "../framework/crates/client-core" }
+vice-net-client-resources = { path = "../framework/crates/client-resources" }
+vice-net-proto = { path = "../framework/crates/proto" }
+
+[profile.release]
+panic = "unwind"
+opt-level = 3
