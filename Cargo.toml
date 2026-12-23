@@ -11,9 +11,9 @@ crate-type = ["cdylib"]
 
 [dependencies]
 vicehook = { git = "https://github.com/0x000NULL/vicehook", tag = "v0.29.1" }
-vice-net-client = { path = "../framework/crates/client-core" }
-vice-net-client-resources = { path = "../framework/crates/client-resources" }
-vice-net-proto = { path = "../framework/crates/proto" }
+vice-net-client = { path = "../6IXM-Framework/crates/client-core" }
+vice-net-client-resources = { path = "../6IXM-Framework/crates/client-resources" }
+vice-net-proto = { path = "../6IXM-Framework/crates/proto" }
 
 [profile.release]
 panic = "unwind"

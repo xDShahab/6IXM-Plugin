@@ -1,5 +1,10 @@
-# Builds the plugin on Windows (Rust + rustup, no Visual Studio needed: the crate uses raw-dylib).
+# Builds the plugin on Windows (Rust + rustup, MSVC and Windows SDK).
 # Output: target\x86_64-pc-windows-msvc\release\vice-net.asi
+# Use the local Microsoft toolchain if it is installed beside the workspace.
+$localToolchain = Join-Path $PSScriptRoot '..\..\6IXM-BuildTools\env.ps1'
+if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue) -and (Test-Path $localToolchain)) {
+    . $localToolchain
+}
 $target = "x86_64-pc-windows-msvc"
 $installed = rustup target list --installed
 if ($installed -notcontains $target) { rustup target add $target }

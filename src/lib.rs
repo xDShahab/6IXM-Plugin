@@ -16,6 +16,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::net::ToSocketAddrs;
 use std::time::{Duration, Instant};
 
 use vice_client_resources::{codec, ClientOutbound, ClientRuntime};
@@ -51,10 +52,13 @@ struct Config {
 impl Config {
     fn from_env() -> Option<Self> {
         let server_raw = env_or("VICERP_SERVER", DEFAULT_SERVER);
-        let server = match server_raw.parse() {
-            Ok(a) => a,
-            Err(e) => {
-                vicehook::log(&format!("vice-net: bad VICERP_SERVER '{server_raw}': {e}"));
+        if std::env::var("VICERP_MODE").as_deref() == Ok("story") {
+            return None;
+        }
+        let server = match server_raw.to_socket_addrs().ok().and_then(|mut addresses| addresses.next()) {
+            Some(addr) => addr,
+            None => {
+                vicehook::log(&format!("vice-net: could not resolve VICERP_SERVER '{server_raw}'"));
                 return None;
             }
         };
@@ -230,7 +234,17 @@ fn main() {
         }
         rt
     });
-    let mut last_runtime_tick = Instant::now();
+    let mut nui_host = if let Some(rt) = runtime.as_ref() {
+        match vice_client_resources::nui::NuiHost::bind() {
+            Ok(mut host) => {
+                host.pump(rt);
+                for url in host.urls() { vicehook::log(&format!("6IXM resource UI: {url}")); }
+                Some(host)
+            }
+            Err(error) => { vicehook::log(&format!("6IXM NUI: {error}")); None }
+        }
+    } else { None };
+    let runtime_started = Instant::now();
     let mut pending_events: Vec<(String, Vec<u8>)> = Vec::new();
     let mut chat: Vec<(String, Instant)> = Vec::new();
     let mut local = LocalTracker::new();
@@ -333,9 +347,8 @@ fn main() {
         }
 
         if let Some(rt) = runtime.as_ref() {
-            let elapsed = now.duration_since(last_runtime_tick);
-            last_runtime_tick = now;
-            rt.tick(elapsed.as_millis().min(1000) as u64);
+            rt.tick(now.duration_since(runtime_started).as_millis() as u64);
+            if let Some(host) = nui_host.as_mut() { host.pump(rt); }
             for line in rt.drain_outbox() {
                 match line {
                     ClientOutbound::Log(l) => vicehook::log(&format!("vice-net[resource]: {l}")),
